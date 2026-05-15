@@ -1,0 +1,121 @@
+from datetime import datetime, timedelta
+import secrets
+
+from fastapi import APIRouter, HTTPException, status
+
+from app.core.dependencies import get_user_repository
+from app.core.security import create_auth_tokens, hash_password
+from app.schema.auth import LoginSchema, RegisterSchema
+from app.schema.password_reset import ForgotPasswordSchema, ResetPasswordSchema
+from app.schema.token import LogoutRequest, RefreshTokenRequest, TokenResponse
+from app.services.auth_service import AuthService
+
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+@router.post("/register", response_model=TokenResponse)
+async def register(data: RegisterSchema):
+    auth_service = AuthService(get_user_repository())
+    return await auth_service.register(data)
+
+
+@router.post("/login", response_model=TokenResponse)
+async def login(data: LoginSchema):
+    auth_service = AuthService(get_user_repository())
+    return await auth_service.login(data)
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh_token(data: RefreshTokenRequest):
+    user_repo = get_user_repository()
+    token_record = user_repo.get_refresh_token(data.refresh_token)
+
+    if not token_record or token_record.revoked or token_record.expires_at < datetime.utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token",
+        )
+
+    user = user_repo.get_by_id(token_record.user_id)
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid refresh token",
+        )
+
+    user_repo.revoke_refresh_token(data.refresh_token)
+
+    payload = {
+        "sub": str(user.user_id),
+        "email": user.email,
+        "role": user.role.value if hasattr(user.role, "value") else user.role,
+    }
+    response = create_auth_tokens(payload)
+
+    user_repo.create_refresh_token(
+        user.user_id,
+        response["refresh_token"],
+        datetime.utcnow() + timedelta(days=7),
+    )
+
+    return TokenResponse(**response)
+
+
+@router.post("/logout")
+async def logout(data: LogoutRequest):
+    user_repo = get_user_repository()
+    token_record = user_repo.get_refresh_token(data.refresh_token)
+
+    if token_record:
+        user_repo.revoke_refresh_token(data.refresh_token)
+
+    return {"message": "Logged out successfully"}
+
+
+@router.post("/forgot-password")
+async def forgot_password(data: ForgotPasswordSchema):
+    user_repo = get_user_repository()
+    user = user_repo.get_by_email(data.email)
+
+    if not user:
+        return {"message": "If the account exists, a reset token was generated"}
+
+    token = secrets.token_urlsafe(32)
+    expires_at = datetime.utcnow() + timedelta(minutes=15)
+    user_repo.create_password_reset_token(user.user_id, token, expires_at)
+
+    return {
+        "message": "Password reset token created",
+        "reset_token": token,
+        "expires_at": expires_at.isoformat(),
+    }
+
+
+@router.post("/reset-password")
+async def reset_password(data: ResetPasswordSchema):
+    user_repo = get_user_repository()
+    token_record = user_repo.get_password_reset_token(data.token)
+
+    if (
+        not token_record
+        or token_record.used
+        or token_record.expires_at < datetime.utcnow()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token",
+        )
+
+    user = user_repo.get_by_id(token_record.user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    user_repo.update_user_password(user.user_id, hash_password(data.new_password))
+    user_repo.mark_password_reset_token_used(data.token)
+    user_repo.revoke_refresh_tokens_for_user(user.user_id)
+
+    return {"message": "Password reset successful"}

@@ -1,4 +1,44 @@
-from fastapi import Depends, HTTPException
+import uuid
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from app.core.security import decode_token
+from app.repositories.user_repository import UserRepository
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_user_repository():
+    return UserRepository()
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    user_repo: UserRepository = Depends(get_user_repository),
+):
+    if not credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+        )
+
+    try:
+        payload = decode_token(credentials.credentials, expected_type="access")
+        user_id = payload.get("sub")
+
+        if not user_id:
+            raise ValueError("Missing subject")
+
+        user = user_repo.get_by_id(uuid.UUID(str(user_id)))
+        if not user:
+            raise ValueError("User not found")
+
+        return user
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials",
+        )
 
 def require_roles(*roles):
 

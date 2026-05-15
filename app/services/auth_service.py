@@ -1,5 +1,7 @@
+from datetime import datetime, timedelta
+
 from fastapi import HTTPException
-from app.core.security import hash_password,verify_password
+from app.core.security import create_auth_tokens, hash_password, verify_password
 from app.models.user import User
 
 class AuthService:
@@ -7,10 +9,31 @@ class AuthService:
     def __init__(
         self,
         user_repo,
-        token_service
+        token_service=None
     ):
         self.user_repo = user_repo
         self.token_service = token_service
+
+    def _issue_tokens(self, user):
+        payload = {
+            "sub": str(user.user_id),
+            "email": user.email,
+            "role": user.role.value if hasattr(user.role, "value") else user.role,
+        }
+
+        if self.token_service and hasattr(self.token_service, "generate_auth_tokens"):
+            return self.token_service.generate_auth_tokens(user)
+
+        tokens = create_auth_tokens(payload)
+
+        if hasattr(self.user_repo, "create_refresh_token"):
+            self.user_repo.create_refresh_token(
+                user.user_id,
+                tokens["refresh_token"],
+                datetime.utcnow() + timedelta(days=7),
+            )
+
+        return tokens
 
     async def register(self, data):
 
@@ -29,15 +52,20 @@ class AuthService:
         user = User(
             full_name=data.full_name,
             email=data.email,
+            phone_number=data.phone_number,
             password_hash=hashed,
             role=data.role
         )
 
-        created_user = self.user_repo.create_user(user)
+        try:
+            created_user = self.user_repo.create_user(user)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc)
+            ) from exc
 
-        return self.token_service.generate_auth_tokens(
-            created_user
-        )
+        return self._issue_tokens(created_user)
     
     async def login(self, data):
 
@@ -58,6 +86,4 @@ class AuthService:
                 detail="Invalid credentials"
             )
 
-        return self.token_service.generate_auth_tokens(
-            user
-        )
+        return self._issue_tokens(user)
