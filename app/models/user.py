@@ -1,9 +1,10 @@
 import uuid
 from sqlalchemy import Column, String, Boolean, Enum as SQLEnum
+from enum import Enum as PyEnum
 from sqlalchemy.dialects.postgresql import UUID
 from app.db.base import Base, TimestampMixin
 
-class UserRole:
+class UserRole(PyEnum):
     OWNER = "OWNER"
     ADMIN = "ADMIN"
 
@@ -15,7 +16,7 @@ class User(Base, TimestampMixin):
     email = Column(String(320), unique=True, nullable=False, index=True)
     phone_number = Column(String(30), nullable=True)
     password_hash = Column(String(256), nullable=False)
-    role = Column(SQLEnum(UserRole.OWNER, UserRole.ADMIN, name="user_role"), nullable=False)
+    role = Column(SQLEnum(UserRole, name="user_role"), nullable=False)
     is_active = Column(Boolean, default=True)
     
     def __repr__(self):

@@ -6,14 +6,20 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_token
 from app.db.session import get_db
 from app.repositories.user_repository import UserRepository
+from app.repositories.token_repository import TokenRepository
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
-    """Dependency to get UserRepository with database session."""
+
     return UserRepository(db)
+
+
+def get_token_repository(db: Session = Depends(get_db)) -> TokenRepository:
+
+    return TokenRepository(db)
 
 
 def get_current_user(
@@ -44,16 +50,15 @@ def get_current_user(
             detail="Could not validate credentials",
         )
 
+
 def require_roles(*roles):
 
     def role_checker(current_user=Depends(get_current_user)):
-
         if current_user.role not in roles:
             raise HTTPException(
-                status_code=403,
+                status_code=status.HTTP_403_FORBIDDEN,
                 detail="Insufficient permissions"
             )
-
         return current_user
 
     return role_checker

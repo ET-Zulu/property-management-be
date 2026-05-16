@@ -3,11 +3,12 @@ import secrets
 
 from fastapi import APIRouter, HTTPException, Request, status, Depends
 
-from app.core.dependencies import get_user_repository
+from app.core.dependencies import get_user_repository, get_token_repository
 from app.core.oauth import oauth
 from app.core.security import create_auth_tokens, hash_password, REFRESH_TOKEN_EXPIRE_DAYS
 from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
+from app.repositories.token_repository import TokenRepository
 
 
 router = APIRouter(prefix="/oauth/google", tags=["oauth"])
@@ -20,7 +21,11 @@ async def google_login(request: Request):
 
 
 @router.get("/callback", name="google_callback")
-async def google_callback(request: Request, user_repo: UserRepository = Depends(get_user_repository)):
+async def google_callback(
+    request: Request,
+    user_repo: UserRepository = Depends(get_user_repository),
+    token_repo: TokenRepository = Depends(get_token_repository),
+):
     try:
         token = await oauth.google.authorize_access_token(request)
         userinfo = token.get("userinfo")
@@ -59,7 +64,7 @@ async def google_callback(request: Request, user_repo: UserRepository = Depends(
             "role": user.role.value if hasattr(user.role, "value") else user.role,
         }
         tokens = create_auth_tokens(payload)
-        user_repo.create_refresh_token(
+        token_repo.create_refresh_token(
             user.user_id,
             tokens["refresh_token"],
             datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
