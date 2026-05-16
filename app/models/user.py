@@ -9,7 +9,6 @@ from enum import Enum
 
 class UserRole(str, Enum):
     OWNER = "OWNER"
-    BROKER = "BROKER"
     ADMIN = "ADMIN"
 
 
