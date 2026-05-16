@@ -1,10 +1,11 @@
 from datetime import datetime, timedelta
 import secrets
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 
 from app.core.dependencies import get_user_repository
-from app.core.security import create_auth_tokens, hash_password
+from app.core.security import create_auth_tokens, hash_password, REFRESH_TOKEN_EXPIRE_DAYS
+from app.repositories.user_repository import UserRepository
 from app.schema.auth import LoginSchema, RegisterSchema
 from app.schema.password_reset import ForgotPasswordSchema, ResetPasswordSchema
 from app.schema.token import LogoutRequest, RefreshTokenRequest, TokenResponse
@@ -15,20 +16,19 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/register", response_model=TokenResponse)
-async def register(data: RegisterSchema):
-    auth_service = AuthService(get_user_repository())
+async def register(data: RegisterSchema, user_repo: UserRepository = Depends(get_user_repository)):
+    auth_service = AuthService(user_repo)
     return await auth_service.register(data)
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(data: LoginSchema):
-    auth_service = AuthService(get_user_repository())
+async def login(data: LoginSchema, user_repo: UserRepository = Depends(get_user_repository)):
+    auth_service = AuthService(user_repo)
     return await auth_service.login(data)
 
 
 @router.post("/refresh", response_model=TokenResponse)
-async def refresh_token(data: RefreshTokenRequest):
-    user_repo = get_user_repository()
+async def refresh_token(data: RefreshTokenRequest, user_repo: UserRepository = Depends(get_user_repository)):
     token_record = user_repo.get_refresh_token(data.refresh_token)
 
     if not token_record or token_record.revoked or token_record.expires_at < datetime.utcnow():
@@ -56,15 +56,14 @@ async def refresh_token(data: RefreshTokenRequest):
     user_repo.create_refresh_token(
         user.user_id,
         response["refresh_token"],
-        datetime.utcnow() + timedelta(days=7),
+        datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
     )
 
     return TokenResponse(**response)
 
 
 @router.post("/logout")
-async def logout(data: LogoutRequest):
-    user_repo = get_user_repository()
+async def logout(data: LogoutRequest, user_repo: UserRepository = Depends(get_user_repository)):
     token_record = user_repo.get_refresh_token(data.refresh_token)
 
     if token_record:
@@ -74,8 +73,7 @@ async def logout(data: LogoutRequest):
 
 
 @router.post("/forgot-password")
-async def forgot_password(data: ForgotPasswordSchema):
-    user_repo = get_user_repository()
+async def forgot_password(data: ForgotPasswordSchema, user_repo: UserRepository = Depends(get_user_repository)):
     user = user_repo.get_by_email(data.email)
 
     if not user:
@@ -93,8 +91,7 @@ async def forgot_password(data: ForgotPasswordSchema):
 
 
 @router.post("/reset-password")
-async def reset_password(data: ResetPasswordSchema):
-    user_repo = get_user_repository()
+async def reset_password(data: ResetPasswordSchema, user_repo: UserRepository = Depends(get_user_repository)):
     token_record = user_repo.get_password_reset_token(data.token)
 
     if (
