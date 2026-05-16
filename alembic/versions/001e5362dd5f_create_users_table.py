@@ -27,10 +27,8 @@ def upgrade() -> None:
     sa.Column('email', sa.String(length=320), nullable=False),
     sa.Column('phone_number', sa.String(length=30), nullable=True),
     sa.Column('password_hash', sa.String(length=256), nullable=False),
-    sa.Column('role', sa.Enum('OWNER', 'BROKER', 'ADMIN', name='user_role'), nullable=False),
+    sa.Column('role', sa.Enum('OWNER', 'ADMIN', name='user_role'), nullable=False),
     sa.Column('is_active', sa.Boolean(), nullable=True),
-    sa.Column('license_number', sa.String(length=50), nullable=True),
-    sa.Column('license_status', sa.Enum('PENDING', 'VERIFIED', 'REJECTED', name='license_status'), nullable=True),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(timezone=True), nullable=True),
     sa.PrimaryKeyConstraint('user_id')
