@@ -1,15 +1,19 @@
 import uuid
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
 from app.core.security import decode_token
+from app.db.session import get_db
 from app.repositories.user_repository import UserRepository
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_user_repository():
-    return UserRepository()
+def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
+    """Dependency to get UserRepository with database session."""
+    return UserRepository(db)
 
 
 def get_current_user(

@@ -25,6 +25,8 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from app.db.base import Base
 from app.models.user import User
+from app.models.refresh_token import RefreshToken
+from app.models.password_reset import PasswordResetToken
 
 target_metadata = Base.metadata
 

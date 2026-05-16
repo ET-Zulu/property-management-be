@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
 import secrets
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status, Depends
 
 from app.core.dependencies import get_user_repository
 from app.core.oauth import oauth
-from app.core.security import create_auth_tokens, hash_password
+from app.core.security import create_auth_tokens, hash_password, REFRESH_TOKEN_EXPIRE_DAYS
 from app.models.user import User, UserRole
+from app.repositories.user_repository import UserRepository
 
 
 router = APIRouter(prefix="/oauth/google", tags=["oauth"])
@@ -19,7 +20,7 @@ async def google_login(request: Request):
 
 
 @router.get("/callback", name="google_callback")
-async def google_callback(request: Request):
+async def google_callback(request: Request, user_repo: UserRepository = Depends(get_user_repository)):
     try:
         token = await oauth.google.authorize_access_token(request)
         userinfo = token.get("userinfo")
@@ -34,7 +35,6 @@ async def google_callback(request: Request):
         if not email:
             raise ValueError("Google account does not provide an email")
 
-        user_repo = get_user_repository()
         user = user_repo.get_by_email(email)
 
         if not user:
@@ -45,7 +45,7 @@ async def google_callback(request: Request):
                 password_hash=hash_password(secrets.token_urlsafe(32)),
                 role=UserRole.OWNER,
             )
-            user_repo.create_user(user)
+            user = user_repo.create_user(user)
 
         if not user.is_active:
             raise HTTPException(
@@ -62,7 +62,7 @@ async def google_callback(request: Request):
         user_repo.create_refresh_token(
             user.user_id,
             tokens["refresh_token"],
-            datetime.utcnow() + timedelta(days=7),
+            datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
         )
 
         return {
