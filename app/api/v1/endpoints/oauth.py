@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
 import secrets
+import os
+import logging
 
 from fastapi import APIRouter, HTTPException, Request, status, Depends
 
@@ -10,13 +12,19 @@ from app.models.user import User, UserRole
 from app.repositories.user_repository import UserRepository
 from app.repositories.token_repository import TokenRepository
 
+logger = logging.getLogger(__name__)
+
 
 router = APIRouter(prefix="/oauth/google", tags=["oauth"])
 
 
 @router.get("/login")
 async def google_login(request: Request):
-    redirect_uri = request.url_for("google_callback")
+    redirect_uri = os.getenv("OAUTH_REDIRECT_URI")
+    if not redirect_uri:
+        redirect_uri = str(request.url_for("google_callback"))
+
+    logger.info(f"Starting Google OAuth redirect to Google (redirect_uri={redirect_uri})")
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
