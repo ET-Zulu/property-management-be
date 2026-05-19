@@ -54,7 +54,7 @@ class Property(Base, TimestampMixin):
     is_active = Column(Boolean, default=True)
 
     owner = relationship("User", back_populates="properties")
-    payments = relationship("Payment", back_populates="property", lazy="select")
+    payments = relationship("Payment", back_populates="property", passive_deletes=True)
 
     def __repr__(self):
         return f"<Property {self.title} ({self.listing_type})>"
