@@ -43,7 +43,7 @@ def get_property_service(db: Session = Depends(get_db)) -> PropertyService:
 
 
 @router.get(
-    "/",
+    "",
     response_model=PaginatedPropertyResponse,
     summary="Get all properties",
     description="Browse all active property listings. No login required. Supports filtering and pagination.",
@@ -119,7 +119,7 @@ def get_property(
 
 
 @router.post(
-    "/",
+    "",
     response_model=PropertyResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create a property listing",
