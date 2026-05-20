@@ -1,56 +1,60 @@
+from __future__ import annotations
+
 import uuid
-import enum
+from enum import Enum as PyEnum
 
-from sqlalchemy import (
-    Column,
-    String,
-    Enum,
-    ForeignKey,
-    Numeric,
-    DateTime,
-)
-
+from sqlalchemy import Column, ForeignKey, Numeric, String, Text
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID
-
 from sqlalchemy.orm import relationship
 
-from datetime import datetime
-
-from app.db.base import Base
+from app.db.base import Base, TimestampMixin
 
 
-class PaymentMethod(str, enum.Enum):
-    CREDIT_CARD = "CREDIT_CARD"
-    BANK_TRANSFER = "BANK_TRANSFER"
-    MOBILE_WALLET = "MOBILE_WALLET"
-
-
-class PaymentStatus(str, enum.Enum):
+class PaymentStatus(PyEnum):
     PENDING = "PENDING"
-    CONFIRMED = "CONFIRMED"
+    SUCCESS = "SUCCESS"
     FAILED = "FAILED"
-    REFUNDED = "REFUNDED"
 
 
-class Payment(Base):
+class Payment(Base, TimestampMixin):
     __tablename__ = "payments"
 
-    payment_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 
-    user_id = Column(UUID(as_uuid=True), ForeignKey("users.user_id"), nullable=False)
+    # which property this payment is for
+    property_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("properties.property_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    # who paid
+    owner_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    # unique transaction reference we generate and send to Chapa
+    # used to identify the payment in the webhook
+    tx_ref = Column(String(100), unique=True, nullable=False)
 
     amount = Column(Numeric(10, 2), nullable=False)
+    currency = Column(String(10), nullable=False, default="ETB")
 
-    currency = Column(String(5), default="USD")
+    status = Column(
+        SQLEnum(PaymentStatus, name="payment_status"),
+        nullable=False,
+        default=PaymentStatus.PENDING,
+    )
 
-    payment_method = Column(Enum(PaymentMethod), nullable=False)
+    # full JSON response from Chapa stored as text for audit trail
+    chapa_response = Column(Text, nullable=True)
 
-    gateway_txn_id = Column(String(200), unique=True, nullable=True)
+    # relationships
+    property = relationship("Property", back_populates="payments")
+    owner = relationship("User", back_populates="payments")
 
-    status = Column(Enum(PaymentStatus), nullable=False, default=PaymentStatus.PENDING)
-
-    created_at = Column(DateTime, default=datetime.utcnow)
-
-    confirmed_at = Column(DateTime, nullable=True)
-
-    user = relationship("User", back_populates="payments")
+    def __repr__(self):
+        return f"<Payment {self.tx_ref} {self.status}>"
