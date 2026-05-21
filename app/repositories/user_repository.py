@@ -17,8 +17,25 @@ class UserRepository:
     def get_by_id(self, user_id) -> User | None:
         return self.session.query(User).filter(User.user_id == user_id).first()
 
-    def list_users(self) -> list[User]:
-        return self.session.query(User).filter(User.is_active == True).all()
+    def list_users(
+        self,
+        active: bool | None = True,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[User], int]:
+        query = self.session.query(User)
+
+        if active is not None:
+            query = query.filter(User.is_active == active)
+
+        total = query.count()
+        users = (
+            query.order_by(User.created_at.desc())
+            .offset(skip)
+            .limit(limit)
+            .all()
+        )
+        return users, total
 
     def create_user(self, user: User) -> User:
         existing = self.session.query(User).filter(User.email == user.email).first()
@@ -39,3 +56,16 @@ class UserRepository:
         self.session.commit()
         self.session.refresh(user)
         return user
+
+    def update_user(self, existing_user: User, data: dict) -> User:
+        for field, value in data.items():
+            if hasattr(existing_user, field):
+                setattr(existing_user, field, value)
+
+        self.session.commit()
+        self.session.refresh(existing_user)
+        return existing_user
+
+    def soft_delete(self, existing_user: User) -> None:
+        existing_user.is_active = False
+        self.session.commit()

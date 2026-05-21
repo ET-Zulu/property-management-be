@@ -58,6 +58,7 @@ class PropertyRepository:
         """
         return (
             self.session.query(Property)
+            .options(joinedload(Property.owner))
             .filter(
                 Property.property_id == property_id,
             )
@@ -131,6 +132,28 @@ class PropertyRepository:
         query = self.session.query(Property).filter(
             Property.owner_id == owner_id,
         )
+
+        total = query.count()
+
+        properties = (
+            query.order_by(Property.created_at.desc()).offset(skip).limit(limit).all()
+        )
+
+        return properties, total
+
+    def get_admin_properties(
+        self,
+        is_active: bool | None = None,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> tuple[list[Property], int]:
+        """
+        Fetch property listings for admin management.
+        If is_active is None, returns all listings, including inactive.
+        """
+        query = self.session.query(Property)
+        if is_active is not None:
+            query = query.filter(Property.is_active == is_active)
 
         total = query.count()
 
