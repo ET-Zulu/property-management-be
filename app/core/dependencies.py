@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
 from app.db.session import get_db
+from app.models.user import UserRole
 from app.repositories.user_repository import UserRepository
 from app.repositories.token_repository import TokenRepository
 
@@ -43,12 +44,24 @@ def get_current_user(
         if not user:
             raise ValueError("User not found")
 
+        if not user.is_active:
+            raise ValueError("Inactive user")
+
         return user
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Could not validate credentials",
         )
+
+
+def get_current_admin(current_user=Depends(get_current_user)):
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Insufficient permissions",
+        )
+    return current_user
 
 
 def require_roles(*roles):
