@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
@@ -134,7 +134,7 @@ async def create_property(
     description: Optional[str] = Form(None),
     latitude: Optional[Decimal] = Form(None),
     longitude: Optional[Decimal] = Form(None),
-    images: List[UploadFile] = File(default=[]),
+    images: Optional[list[Union[UploadFile, str]]] = File(default=[]),
     current_user: User = Depends(get_current_user),
     service: PropertyService = Depends(get_property_service),
 ):
