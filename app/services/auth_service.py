@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-
+from app.models.user import UserRole
 from fastapi import HTTPException
 from app.core.security import create_auth_tokens, hash_password, verify_password, REFRESH_TOKEN_EXPIRE_DAYS
 from app.models.user import User
@@ -51,7 +51,7 @@ class AuthService:
             email=data.email,
             phone_number=data.phone_number,
             password_hash=hashed,
-            role=data.role
+            role=UserRole.OWNER
         )
 
         try:
