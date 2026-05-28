@@ -4,6 +4,8 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends
+from fastapi.encoders import jsonable_encoder
+from app.core.redis_client import get_json, set_json, delete_key, delete_pattern
 from sqlalchemy.orm import Session
 from starlette import status
 
@@ -43,7 +45,14 @@ def get_all_users(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.list_users(active=is_active, skip=skip, limit=limit)
+    cache_key = f"admin:users:list:{is_active}:{skip}:{limit}"
+    cached = get_json(cache_key)
+    if cached is not None:
+        return cached
+
+    res = service.list_users(active=is_active, skip=skip, limit=limit)
+    set_json(cache_key, jsonable_encoder(res), ttl_seconds=60)
+    return res
 
 
 @router.get(
@@ -57,7 +66,14 @@ def get_user(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.get_user(user_id)
+    cache_key = f"admin:user:{user_id}"
+    cached = get_json(cache_key)
+    if cached is not None:
+        return cached
+
+    res = service.get_user(user_id)
+    set_json(cache_key, jsonable_encoder(res), ttl_seconds=120)
+    return res
 
 
 @router.patch(
@@ -72,7 +88,10 @@ def update_user(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.update_user(user_id=user_id, data=data)
+    res = service.update_user(user_id=user_id, data=data)
+    delete_key(f"admin:user:{user_id}")
+    delete_pattern("admin:users:list:*")
+    return res
 
 
 @router.delete(
@@ -86,7 +105,10 @@ def delete_user(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.delete_user(user_id=user_id)
+    res = service.delete_user(user_id=user_id)
+    delete_key(f"admin:user:{user_id}")
+    delete_pattern("admin:users:list:*")
+    return res
 
 
 @router.get(
@@ -102,7 +124,14 @@ def get_all_properties(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.list_properties(active=is_active, skip=skip, limit=limit)
+    cache_key = f"admin:properties:list:{is_active}:{skip}:{limit}"
+    cached = get_json(cache_key)
+    if cached is not None:
+        return cached
+
+    res = service.list_properties(active=is_active, skip=skip, limit=limit)
+    set_json(cache_key, jsonable_encoder(res), ttl_seconds=60)
+    return res
 
 
 @router.get(
@@ -116,7 +145,14 @@ def get_property(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.get_property(property_id)
+    cache_key = f"admin:property:{property_id}"
+    cached = get_json(cache_key)
+    if cached is not None:
+        return cached
+
+    res = service.get_property(property_id)
+    set_json(cache_key, jsonable_encoder(res), ttl_seconds=120)
+    return res
 
 
 @router.patch(
@@ -131,7 +167,12 @@ def update_property(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.update_property(property_id=property_id, data=data)
+    res = service.update_property(property_id=property_id, data=data)
+    delete_key(f"admin:property:{property_id}")
+    delete_key(f"property:{property_id}")
+    delete_pattern("admin:properties:list:*")
+    delete_pattern("properties:list:*")
+    return res
 
 
 @router.delete(
@@ -145,4 +186,9 @@ def delete_property(
     current_user: User = Depends(get_current_admin),
     service: AdminService = Depends(get_admin_service),
 ):
-    return service.delete_property(property_id=property_id)
+    res = service.delete_property(property_id=property_id)
+    delete_key(f"admin:property:{property_id}")
+    delete_key(f"property:{property_id}")
+    delete_pattern("admin:properties:list:*")
+    delete_pattern("properties:list:*")
+    return res
