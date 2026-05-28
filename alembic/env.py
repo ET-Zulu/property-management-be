@@ -32,7 +32,7 @@ load_dotenv()
 
 database_url = os.getenv(
     "DATABASE_URL",
-    "postgresql://postgres:postgres123@localhost:5432/property_auction_db",
+    "postgresql://postgres:3dag5@localhost:5432/property_auction_db",
 )
 
 config.set_main_option("sqlalchemy.url", database_url)
