@@ -1,0 +1,49 @@
+services:
+  postgres-db:
+    image: postgres:16
+    container_name: property-postgres-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 3dag5
+      POSTGRES_DB: property_auction_db
+    ports:
+      - "7432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d property_auction_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: property-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  property-management-be:
+    build: .
+    container_name: property-management-be
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:3dag5@postgres-db:5432/property_auction_db
+      REDIS_URL: redis://redis:6379/0
+    command: >
+      sh -c "until pg_isready -h postgres-db -U postgres -d property_auction_db; do echo waiting for db; sleep 2; done && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+
+volumes:
+  postgres_data:
