@@ -54,6 +54,7 @@ def get_all_properties(
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     address: Optional[str] = None,
+    search: Optional[str] = None,
     skip: int = 0,
     limit: int = 20,
     service: PropertyService = Depends(get_property_service),
@@ -64,6 +65,7 @@ def get_all_properties(
         min_price=min_price,
         max_price=max_price,
         address=address,
+        search=search,
         skip=skip,
         limit=limit,
     )
