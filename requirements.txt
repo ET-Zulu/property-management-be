@@ -1,0 +1,9 @@
+certifi==2026.1.4
+distlib==0.4.0
+filelock==3.20.3
+packaging==26.0
+pipenv==2026.0.3
+platformdirs==4.5.1
+setuptools==80.10.2
+uv==0.11.7
+virtualenv==20.36.1
