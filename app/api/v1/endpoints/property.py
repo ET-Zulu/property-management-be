@@ -136,7 +136,7 @@ async def create_property(
     description: Optional[str] = Form(None),
     latitude: Optional[Decimal] = Form(None),
     longitude: Optional[Decimal] = Form(None),
-    images: Optional[list[Union[UploadFile, str]]] = File(default=[]),
+    images: Optional[list[Union[UploadFile, str]]] = File(default=None),
     current_user: User = Depends(get_current_user),
     service: PropertyService = Depends(get_property_service),
 ):
@@ -151,7 +151,9 @@ async def create_property(
         longitude=longitude,
     )
 
-    valid_images = [img for img in images if img.filename]
+    valid_images = []
+    if images:
+        valid_images = [img for img in images if img.filename]
 
     return await service.create_property(
         data=data,
