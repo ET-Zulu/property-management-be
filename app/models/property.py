@@ -40,13 +40,13 @@ class Property(Base, TimestampMixin):
         nullable=False,
     )
     title = Column(String(300), nullable=False)
-    description = Column(Text, nullable=True)
+    description = Column(String(750), nullable=True)
     category = Column(
         SQLEnum(PropertyCategory, name="property_category"), nullable=False
     )
     listing_type = Column(SQLEnum(ListingType, name="listing_type"), nullable=False)
     price = Column(Numeric(15, 2), nullable=False)
-    address = Column(Text, nullable=False)
+    address = Column(String(300), nullable=False)
     latitude = Column(Numeric(10, 8), nullable=True)
     longitude = Column(Numeric(11, 8), nullable=True)
     media_urls = Column(ARRAY(String), nullable=True)
