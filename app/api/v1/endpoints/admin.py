@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from typing import Optional
+from datetime import datetime
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
@@ -19,6 +20,9 @@ from app.schema.property import (
 from app.schema.user import PaginatedUserResponse, UserResponse, UserUpdateSchema
 from app.services.admin_service import AdminService
 from app.models.user import User
+from app.repositories.feedback_repository import FeedbackRepository
+from app.services.feedback_service import FeedbackService
+from app.schema.feedback import PaginatedFeedbackResponse
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -28,6 +32,10 @@ def get_admin_service(db: Session = Depends(get_db)) -> AdminService:
         user_repo=UserRepository(db),
         property_repo=PropertyRepository(db),
     )
+
+
+def get_feedback_admin_service(db: Session = Depends(get_db)) -> FeedbackService:
+    return FeedbackService(FeedbackRepository(db), UserRepository(db))
 
 
 @router.get(
@@ -146,3 +154,23 @@ def delete_property(
     service: AdminService = Depends(get_admin_service),
 ):
     return service.delete_property(property_id=property_id)
+
+
+@router.get(
+    "/feedbacks",
+    response_model=PaginatedFeedbackResponse,
+    summary="List feedbacks",
+    description="Admin only endpoint to list feedbacks with optional date filtering and name search",
+)
+def list_feedbacks(
+    start_date: Optional[datetime] = None,
+    end_date: Optional[datetime] = None,
+    search: Optional[str] = None,
+    skip: int = 0,
+    limit: int = 20,
+    current_user: User = Depends(get_current_admin),
+    service: FeedbackService = Depends(get_feedback_admin_service),
+):
+    return service.list_feedbacks(
+        skip=skip, limit=limit, start_date=start_date, end_date=end_date, search_name=search
+    )
