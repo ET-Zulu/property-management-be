@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 
 from app.core.dependencies import get_current_admin, get_db
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.property_repository import PropertyRepository
 from app.repositories.user_repository import UserRepository
 from app.schema.property import (
@@ -17,7 +18,13 @@ from app.schema.property import (
     PropertyResponse,
     PropertyUpdateSchema,
 )
-from app.schema.user import PaginatedUserResponse, UserResponse, UserUpdateSchema
+from app.schema.user import (
+    ListingsSummaryResponse,
+    PaginatedUserListingStatsResponse,
+    PaginatedUserResponse,
+    UserResponse,
+    UserUpdateSchema,
+)
 from app.services.admin_service import AdminService
 from app.models.user import User
 from app.repositories.feedback_repository import FeedbackRepository
@@ -31,6 +38,7 @@ def get_admin_service(db: Session = Depends(get_db)) -> AdminService:
     return AdminService(
         user_repo=UserRepository(db),
         property_repo=PropertyRepository(db),
+        payment_repo=PaymentRepository(db),
     )
 
 
@@ -173,4 +181,51 @@ def list_feedbacks(
 ):
     return service.list_feedbacks(
         skip=skip, limit=limit, start_date=start_date, end_date=end_date, search_name=search
+    )
+
+
+@router.get(
+    "/listings-summary",
+    response_model=ListingsSummaryResponse,
+    summary="Get successful payment listings summary",
+    description=(
+        "Admin only endpoint that returns total users with successful payments "
+        "and total amount collected assuming 250 birr per successful payment."
+    ),
+)
+def get_listings_summary(
+    current_user: User = Depends(get_current_admin),
+    service: AdminService = Depends(get_admin_service),
+):
+    return service.get_listings_summary()
+
+
+@router.get(
+    "/user-listings",
+    response_model=PaginatedUserListingStatsResponse,
+    summary="List users with successful payment stats",
+    description=(
+        "Admin only endpoint that returns users with their successful listing counts "
+        "and amounts collected, filtered by name, listing count, or amount ranges."
+    ),
+)
+def list_user_listing_stats(
+    name: Optional[str] = None,
+    min_listings: Optional[int] = None,
+    max_listings: Optional[int] = None,
+    min_amount: Optional[int] = None,
+    max_amount: Optional[int] = None,
+    skip: int = 0,
+    limit: int = 20,
+    current_user: User = Depends(get_current_admin),
+    service: AdminService = Depends(get_admin_service),
+):
+    return service.list_users_listing_stats(
+        skip=skip,
+        limit=limit,
+        name=name,
+        min_listings=min_listings,
+        max_listings=max_listings,
+        min_amount=min_amount,
+        max_amount=max_amount,
     )

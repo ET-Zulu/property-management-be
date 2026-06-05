@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 
 from app.models.property import Property
 from app.models.user import User
+from app.repositories.payment_repository import PaymentRepository
 from app.repositories.property_repository import PropertyRepository
 from app.repositories.user_repository import UserRepository
 from app.schema.property import (
@@ -15,13 +16,26 @@ from app.schema.property import (
     PropertyResponse,
     PropertyUpdateSchema,
 )
-from app.schema.user import PaginatedUserResponse, UserResponse, UserUpdateSchema
+from app.schema.user import (
+    ListingsSummaryResponse,
+    PaginatedUserListingStatsResponse,
+    PaginatedUserResponse,
+    UserListingStatsResponse,
+    UserResponse,
+    UserUpdateSchema,
+)
 
 
 class AdminService:
-    def __init__(self, user_repo: UserRepository, property_repo: PropertyRepository):
+    def __init__(
+        self,
+        user_repo: UserRepository,
+        property_repo: PropertyRepository,
+        payment_repo: PaymentRepository,
+    ):
         self.user_repo = user_repo
         self.property_repo = property_repo
+        self.payment_repo = payment_repo
 
     def _validate_pagination(self, skip: int, limit: int) -> None:
         if skip < 0:
@@ -108,6 +122,50 @@ class AdminService:
             skip=skip,
             limit=limit,
             data=[PropertyResponse.model_validate(property_) for property_ in properties],
+        )
+
+    def get_listings_summary(self) -> ListingsSummaryResponse:
+        total_users = self.payment_repo.count_distinct_successful_users() or 0
+        total_payments = self.payment_repo.count_successful_payments() or 0
+        return ListingsSummaryResponse(
+            total_users_with_listings=total_users,
+            total_amount_collected=total_payments * 250,
+        )
+
+    def list_users_listing_stats(
+        self,
+        skip: int = 0,
+        limit: int = 20,
+        name: str | None = None,
+        min_listings: int | None = None,
+        max_listings: int | None = None,
+        min_amount: int | None = None,
+        max_amount: int | None = None,
+    ) -> PaginatedUserListingStatsResponse:
+        stats, total = self.payment_repo.list_users_with_successful_payments(
+            name=name,
+            min_listings=min_listings,
+            max_listings=max_listings,
+            min_amount=min_amount,
+            max_amount=max_amount,
+            skip=skip,
+            limit=limit,
+        )
+
+        return PaginatedUserListingStatsResponse(
+            total=total,
+            skip=skip,
+            limit=limit,
+            data=[
+                UserListingStatsResponse(
+                    user_id=user.user_id,
+                    full_name=user.full_name,
+                    email=user.email,
+                    listing_count=listing_count,
+                    total_amount=listing_count * 250,
+                )
+                for user, listing_count in stats
+            ],
         )
 
     def get_property(self, property_id: uuid.UUID) -> Property:
