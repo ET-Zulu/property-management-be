@@ -55,3 +55,27 @@ class PaginatedUserResponse(BaseModel):
     data: List[UserResponse]
 
     model_config = {"from_attributes": True}
+
+
+class ListingsSummaryResponse(BaseModel):
+    total_users_with_listings: int
+    total_amount_collected: int
+
+
+class UserListingStatsResponse(BaseModel):
+    user_id: uuid.UUID
+    full_name: str
+    email: EmailStr
+    listing_count: int
+    total_amount: int
+
+    model_config = {"from_attributes": True}
+
+
+class PaginatedUserListingStatsResponse(BaseModel):
+    total: int
+    skip: int
+    limit: int
+    data: List[UserListingStatsResponse]
+
+    model_config = {"from_attributes": True}
