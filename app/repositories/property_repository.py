@@ -72,6 +72,7 @@ class PropertyRepository:
         min_price: Optional[float] = None,
         max_price: Optional[float] = None,
         address: Optional[str] = None,
+        search: Optional[str] = None,
         skip: int = 0,
         limit: int = 20,
     ) -> tuple[list[Property], int]:
@@ -87,6 +88,7 @@ class PropertyRepository:
             min_price    → minimum price filter
             max_price    → maximum price filter
             address      → case-insensitive partial match on address
+            search       → searches across title, description and address at once
             skip         → number of records to skip (pagination)
             limit        → max records to return per page
         """
@@ -103,6 +105,15 @@ class PropertyRepository:
             query = query.filter(Property.price <= max_price)
         if address:
             query = query.filter(Property.address.ilike(f"%{address}%"))
+
+        # ── full text search across title, description, address ───
+        if search:
+            search_term = f"%{search}%"
+            query = query.filter(
+                Property.title.ilike(search_term)
+                | Property.description.ilike(search_term)
+                | Property.address.ilike(search_term)
+            )
 
         # ── total count before pagination ─────────────
         total = query.count()

@@ -49,6 +49,7 @@ def get_all_properties(
     min_price: Optional[float] = None,
     max_price: Optional[float] = None,
     address: Optional[str] = None,
+    search: Optional[str] = None,
     skip: int = 0,
     limit: int = 20,
     service: PropertyService = Depends(get_property_service),
@@ -64,6 +65,7 @@ def get_all_properties(
         min_price=min_price,
         max_price=max_price,
         address=address,
+        search=search,
         skip=skip,
         limit=limit,
     )
@@ -144,7 +146,7 @@ async def create_property(
     description: Optional[str] = Form(None),
     latitude: Optional[Decimal] = Form(None),
     longitude: Optional[Decimal] = Form(None),
-    images: List[UploadFile] = File(default=[]),
+    images: list[UploadFile] = File(default=[]),
     current_user: User = Depends(get_current_user),
     service: PropertyService = Depends(get_property_service),
 ):
@@ -159,11 +161,9 @@ async def create_property(
         longitude=longitude,
     )
 
-    valid_images = [img for img in images if img.filename]
-
     res = await service.create_property(
         data=data,
-        images=valid_images or None,
+        images=images,
         current_user=current_user,
     )
     delete_pattern("properties:list:*")

@@ -70,7 +70,7 @@ class AuthService:
 
         if not user:
             raise HTTPException(
-                status_code=401,
+                status_code=404,
                 detail="Invalid credentials"
             )
 

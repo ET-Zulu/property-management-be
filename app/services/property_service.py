@@ -203,6 +203,7 @@ class PropertyService:
         min_price: Optional[float] = None,
         max_price: Optional[float] = None,
         address: Optional[str] = None,
+        search: Optional[str] = None,
         skip: int = 0,
         limit: int = 20,
     ) -> PaginatedPropertyResponse:
@@ -227,6 +228,7 @@ class PropertyService:
             min_price=min_price,
             max_price=max_price,
             address=address,
+            search=search,
             skip=skip,
             limit=limit,
         )
