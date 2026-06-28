@@ -15,6 +15,7 @@ from app.models.payment import Payment, PaymentStatus
 from app.models.user import User
 from app.repositories.payment_repository import PaymentRepository
 from app.repositories.property_repository import PropertyRepository
+from app.services.telegram_service import TelegramService
 
 load_dotenv()
 
@@ -37,6 +38,7 @@ class PaymentService:
     ):
         self.payment_repo = payment_repo
         self.property_repo = property_repo
+        self.telegram_service = TelegramService()
 
     # ─────────────────────────────────────────
     # INITIATE PAYMENT
@@ -238,6 +240,9 @@ class PaymentService:
                         "listing_fee_paid": True,
                     },
                 )
+                
+                # Post to Telegram channel
+                await self.telegram_service.send_property_to_channel(existing_property)
 
             return {"message": "Payment successful. Property is now live."}
 
