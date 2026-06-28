@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import secrets
 
 from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi_limiter.depends import RateLimiter
 
 from app.core.dependencies import get_user_repository, get_token_repository
 from app.core.security import create_auth_tokens, hash_password, REFRESH_TOKEN_EXPIRE_DAYS
@@ -16,7 +17,7 @@ from app.services.auth_service import AuthService
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=TokenResponse)
+@router.post("/register", response_model=TokenResponse, dependencies=[Depends(RateLimiter(times=5, seconds=60))])
 async def register(
     data: RegisterSchema,
     user_repo: UserRepository = Depends(get_user_repository),
@@ -26,7 +27,7 @@ async def register(
     return await auth_service.register(data)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=TokenResponse, dependencies=[Depends(RateLimiter(times=10, seconds=60))])
 async def login(
     data: LoginSchema,
     user_repo: UserRepository = Depends(get_user_repository),
@@ -88,7 +89,7 @@ async def logout(
     return {"message": "Logged out successfully"}
 
 
-@router.post("/forgot-password")
+@router.post("/forgot-password", dependencies=[Depends(RateLimiter(times=3, seconds=60))])
 async def forgot_password(
     data: ForgotPasswordSchema,
     user_repo: UserRepository = Depends(get_user_repository),
@@ -110,7 +111,7 @@ async def forgot_password(
     }
 
 
-@router.post("/reset-password")
+@router.post("/reset-password", dependencies=[Depends(RateLimiter(times=5, seconds=60))])
 async def reset_password(
     data: ResetPasswordSchema,
     user_repo: UserRepository = Depends(get_user_repository),

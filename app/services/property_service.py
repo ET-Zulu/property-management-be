@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import os
 import uuid
-from typing import Optional, Union
+from typing import Optional
 
 import cloudinary
 import cloudinary.uploader
 from dotenv import load_dotenv
-from fastapi import File, HTTPException, UploadFile, status
+from fastapi import HTTPException, UploadFile, status
 
 from app.models.property import ListingType, Property, PropertyCategory
 from app.models.user import User, UserRole
@@ -159,8 +159,8 @@ class PropertyService:
     async def create_property(
         self,
         data: PropertyCreateSchema,
+        images: Optional[list[UploadFile]],
         current_user: User,
-        images: Optional[list[Union[UploadFile, str]]] = File(default=None),
     ) -> Property:
         """
         Create a new property listing.
