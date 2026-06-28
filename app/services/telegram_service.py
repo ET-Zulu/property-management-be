@@ -13,7 +13,7 @@ class TelegramService:
 
     def __init__(self):
         self.bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
-        self.channel = os.getenv("TELEGRAM_CHANNEL")  # Example: @YourChannel
+        self.channel = os.getenv("TELEGRAM_CHANNEL")
         self.client = httpx.AsyncClient(timeout=20.0)
 
     async def send_property_to_channel(self, property_obj: Property) -> bool:
@@ -53,7 +53,7 @@ class TelegramService:
             return False
 
     def _format_message(self, property_obj: Property) -> str:
-        """Create a professional Telegram post."""
+        """Create Telegram property post."""
 
         title = html.escape(property_obj.title)
 
@@ -70,18 +70,6 @@ class TelegramService:
 
         price = f"ETB {float(property_obj.price):,.2f}"
 
-        owner_email = (
-            html.escape(property_obj.owner.email)
-            if property_obj.owner and property_obj.owner.email
-            else "N/A"
-        )
-
-        owner_phone = (
-            html.escape(property_obj.owner.phone_number)
-            if property_obj.owner and property_obj.owner.phone_number
-            else "N/A"
-        )
-
         hashtags = (
             f"#{category.replace(' ', '')} "
             f"#{listing_type.replace(' ', '')} "
@@ -97,13 +85,11 @@ class TelegramService:
             f"📝 <b>Description</b>\n"
             f"{description}\n\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
-            f"📞 <b>Contact</b>\n"
-            f"📧 {owner_email}\n"
-            f"☎️ {owner_phone}\n\n"
+            f"ℹ️ <b>Interested?</b>\n"
+            f"View full property details through our channel.\n\n"
             f"{hashtags}"
         )
 
-        # Telegram captions are limited to 1024 characters.
         return message[:1020] if len(message) > 1024 else message
 
     async def _send_text(self, message: str):
