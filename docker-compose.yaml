@@ -42,8 +42,10 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:3dag5@postgres-db:5432/property_auction_db
       REDIS_URL: redis://redis:6379/0
+    volumes:
+      - .:/app
     command: >
-      sh -c "until pg_isready -h postgres-db -U postgres -d property_auction_db; do echo waiting for db; sleep 2; done && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+      sh -c "until pg_isready -h postgres-db -U postgres -d property_auction_db; do echo waiting for db; sleep 2; done && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --reload"
 
 volumes:
   postgres_data:
