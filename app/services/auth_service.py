@@ -51,7 +51,7 @@ class AuthService:
             email=data.email,
             phone_number=data.phone_number,
             password_hash=hashed,
-            role=UserRole.OWNER
+            role=data.role
         )
 
         try:
