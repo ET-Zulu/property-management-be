@@ -12,6 +12,7 @@ from app.db.base import Base, TimestampMixin
 class UserRole(PyEnum):
     OWNER = "OWNER"
     ADMIN = "ADMIN"
+    BUYER = "BUYER"
 
 
 class User(Base, TimestampMixin):

@@ -20,8 +20,16 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """Upgrade schema."""
-    deal_status_enum = sa.Enum('OPEN', 'NEGOTIATING', 'COMPLETED', 'CANCELLED', name='deal_status')
-    deal_status_enum.create(op.get_bind(), checkfirst=True)
+    from sqlalchemy.dialects.postgresql import ENUM
+    deal_status_enum = ENUM('OPEN', 'NEGOTIATING', 'COMPLETED', 'CANCELLED', name='deal_status', create_type=False)
+    
+    op.execute("""
+        DO $$ BEGIN
+            CREATE TYPE deal_status AS ENUM ('OPEN', 'NEGOTIATING', 'COMPLETED', 'CANCELLED');
+        EXCEPTION
+            WHEN duplicate_object THEN null;
+        END $$;
+    """)
 
     op.create_table(
         'conversations',
