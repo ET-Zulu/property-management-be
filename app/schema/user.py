@@ -46,6 +46,36 @@ class UserUpdateSchema(BaseModel):
         return value.strip() if value is not None else value
 
 
+class ProfileUpdateSchema(BaseModel):
+    """Fields that a user can update on their own profile."""
+
+    full_name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    phone_number: Optional[str] = None
+    role: Optional[UserRole] = None
+
+    @field_validator("full_name")
+    @classmethod
+    def validate_full_name(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("Full name cannot be empty")
+        return value.strip() if value is not None else value
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone_number(cls, value):
+        if value is not None and not value.strip():
+            raise ValueError("Phone number cannot be empty")
+        return value.strip() if value is not None else value
+
+    @field_validator("role")
+    @classmethod
+    def validate_role(cls, value):
+        if value == UserRole.ADMIN:
+            raise ValueError("Cannot update role to ADMIN")
+        return value
+
+
 class PaginatedUserResponse(BaseModel):
     """Paginated admin user list response."""
 
