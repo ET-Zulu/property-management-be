@@ -232,5 +232,6 @@ class PropertyRepository:
         If you want to exclude soft deleted from owner view, add a
         separate is_deleted flag in a future iteration.
         """
-        existing_property.is_active = False
-        self.session.commit()
+        if existing_property:
+            self.session.delete(existing_property)
+            self.session.commit()
