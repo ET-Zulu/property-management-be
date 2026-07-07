@@ -5,7 +5,8 @@ from fastapi import APIRouter, HTTPException, status, Depends
 from fastapi_limiter.depends import RateLimiter
 
 from app.core.dependencies import get_user_repository, get_token_repository
-from app.core.security import create_auth_tokens, hash_password, REFRESH_TOKEN_EXPIRE_DAYS
+from app.core.security import create_auth_tokens, hash_password, REFRESH_TOKEN_EXPIRE_DAYS, hash_token
+from app.utils.email import EmailService
 from app.repositories.user_repository import UserRepository
 from app.repositories.token_repository import TokenRepository
 from app.schema.auth import LoginSchema, RegisterSchema
@@ -101,13 +102,15 @@ async def forgot_password(
         return {"message": "If the account exists, a reset token was generated"}
 
     token = secrets.token_urlsafe(32)
-    expires_at = datetime.utcnow() + timedelta(minutes=15)
-    token_repo.create_password_reset_token(user.user_id, token, expires_at)
+    hashed_token = hash_token(token)
+    expires_at = datetime.utcnow() + timedelta(minutes=30)
+    token_repo.create_password_reset_token(user.user_id, hashed_token, expires_at)
+
+    email_service = EmailService()
+    email_service.send_reset_password_email(user.email, user.full_name, token)
 
     return {
-        "message": "Password reset token created",
-        "reset_token": token,
-        "expires_at": expires_at.isoformat(),
+        "message": "If the account exists, a reset token was generated",
     }
 
 
@@ -117,7 +120,8 @@ async def reset_password(
     user_repo: UserRepository = Depends(get_user_repository),
     token_repo: TokenRepository = Depends(get_token_repository),
 ):
-    token_record = token_repo.get_password_reset_token(data.token)
+    hashed_token = hash_token(data.token)
+    token_record = token_repo.get_password_reset_token(hashed_token)
 
     if (
         not token_record
@@ -137,7 +141,7 @@ async def reset_password(
         )
 
     user_repo.update_user_password(user.user_id, hash_password(data.new_password))
-    token_repo.mark_password_reset_token_used(data.token)
     token_repo.revoke_refresh_tokens_for_user(user.user_id)
+    token_repo.delete_password_reset_token(hashed_token)  # Hard-delete so the link can never be reused
 
     return {"message": "Password reset successful"}

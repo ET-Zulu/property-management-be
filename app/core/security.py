@@ -3,6 +3,7 @@ from jose import JWTError, jwt
 from passlib.context import CryptContext
 from dotenv import load_dotenv
 import os
+import hashlib
 
 load_dotenv()
 
@@ -26,6 +27,12 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed: str) -> bool:
     
     return pwd_context.verify(password, hashed)
+
+
+def hash_token(token: str) -> str:
+    """Hashes a secure token (like a password reset token) using SHA-256."""
+    return hashlib.sha256(token.encode()).hexdigest()
+
 
 
 def create_access_token(data: dict):
