@@ -56,10 +56,10 @@ class TokenRepository:
             self.session.commit()
         return count
 
-    def create_password_reset_token(self, user_id, token: str, expires_at: datetime) -> PasswordResetToken:
+    def create_password_reset_token(self, user_id, token_hash: str, expires_at: datetime) -> PasswordResetToken:
         password_reset_token = PasswordResetToken(
             user_id=user_id,
-            token=token,
+            token_hash=token_hash,
             expires_at=expires_at.isoformat(),
             used=False,
         )
@@ -68,18 +68,28 @@ class TokenRepository:
         self.session.refresh(password_reset_token)
         return password_reset_token
 
-    def get_password_reset_token(self, token: str) -> PasswordResetToken | None:
-    
+    def get_password_reset_token(self, token_hash: str) -> PasswordResetToken | None:
         return self.session.query(PasswordResetToken).filter(
-            PasswordResetToken.token == token
+            PasswordResetToken.token_hash == token_hash
         ).first()
 
-    def mark_password_reset_token_used(self, token: str) -> PasswordResetToken | None:
+    def delete_password_reset_token(self, token_hash: str) -> bool:
+        """Delete the reset token row so the link can never be reused."""
         password_reset_token = self.session.query(PasswordResetToken).filter(
-            PasswordResetToken.token == token
+            PasswordResetToken.token_hash == token_hash
         ).first()
         if password_reset_token:
-            password_reset_token.used = True  #Prevents reuse of the same reset token.
+            self.session.delete(password_reset_token)
+            self.session.commit()
+            return True
+        return False
+
+    def mark_password_reset_token_used(self, token_hash: str) -> PasswordResetToken | None:
+        password_reset_token = self.session.query(PasswordResetToken).filter(
+            PasswordResetToken.token_hash == token_hash
+        ).first()
+        if password_reset_token:
+            password_reset_token.used = True  # Prevents reuse of the same reset token.
             self.session.commit()
             self.session.refresh(password_reset_token)
         return password_reset_token
