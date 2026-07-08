@@ -177,7 +177,7 @@ class PropertyService:
             address=data.address,
             latitude=data.latitude,
             longitude=data.longitude,
-            is_active=True,  # Set to True so it immediately appears in the public listing and allows chats
+            is_active=False, 
             listing_fee_paid=False,
         )
 

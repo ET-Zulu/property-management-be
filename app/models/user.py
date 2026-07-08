@@ -18,9 +18,9 @@ class UserRole(PyEnum):
 class User(Base, TimestampMixin):
     __tablename__ = "users"
     user_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    full_name = Column(String(200), nullable=False)
-    email = Column(String(320), unique=True, nullable=False, index=True)
-    phone_number = Column(String(30), nullable=True)
+    full_name = Column(String(25), nullable=False)
+    email = Column(String(15), unique=True, nullable=False, index=True)
+    phone_number = Column(String(12), nullable=True)
     password_hash = Column(String(256), nullable=False)
     role = Column(
         SQLEnum(UserRole, name="user_role"),
