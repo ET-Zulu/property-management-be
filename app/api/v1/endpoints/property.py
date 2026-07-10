@@ -48,7 +48,7 @@ def get_all_properties(
     limit: int = 20,
     service: PropertyService = Depends(get_property_service),
 ):
-    cache_key = f"properties:list:{listing_type}:{category}:{min_price}:{max_price}:{address}:{skip}:{limit}"
+    cache_key = f"properties:list:{listing_type}:{category}:{min_price}:{max_price}:{address}:{search}:{skip}:{limit}"
 
     cached = get_json(cache_key)
 
